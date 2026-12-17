@@ -1,0 +1,33 @@
+--- a/scfsim/simulation.py
++++ b/scfsim/simulation.py
+@@ -230,6 +230,12 @@
+         return float(np.average(rates, weights=w / w.sum()))
+ 
+     # ----------------------- phase 2: orders -------------------------- #
++    def _draw_demand(self, t: int, sigma: float) -> float:
++        return float(self.rng.normal(0.0, sigma))
++
++    def _draw_liquidity(self, t: int, name: str) -> float:
++        return float(self.rng.random())
++
+     def _place_orders(self, t: int) -> Dict[str, float]:
+         """Propagate demand upstream and delivery capacity downstream.
+ 
+@@ -242,7 +248,7 @@
+         suppliers see when the demand channel is off.
+         """
+         fc, sc, ch = self.cfg.firm, self.cfg.shock, self.cfg.channels
+-        shock = float(np.exp(self.rng.normal(0.0, sc.demand_sigma)))
++        shock = float(np.exp(self._draw_demand(t, sc.demand_sigma)))
+         core_demand = fc.core_demand * shock
+         if self.firms[self.core].defaulted:
+             core_demand = 0.0      # a defaulted anchor places no orders
+@@ -288,7 +294,7 @@
+             variable = fc.cost_ratio * sales
+             cost = variable + fc.fixed_cost_ratio * firm.baseline_sales
+             # idiosyncratic liquidity shock
+-            if self.rng.random() < shk.liquidity_shock_prob:
++            if self._draw_liquidity(t, firm.name) < shk.liquidity_shock_prob:
+                 cost += shk.liquidity_shock_size * firm.baseline_sales
+             if fc.payables_delay == 0:
+                 firm.cash -= cost
